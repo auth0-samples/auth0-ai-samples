@@ -75,7 +75,7 @@ The sample keeps tokens in `MemoryIndexedTokenStore`, which lives in the memory 
 
 ## Run
 
-Node.js 20 or later is required.
+Node.js 20.6 or later is required.
 
 ```sh
 cd auth-for-mcp/ai-mcp-js

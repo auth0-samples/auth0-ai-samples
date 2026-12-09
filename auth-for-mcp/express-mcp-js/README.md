@@ -6,7 +6,7 @@ answers a missing or invalid token with a `WWW-Authenticate` challenge, and serv
 
 For scope enforcement, on-behalf-of token exchange and a downstream API, see the full samples [`ai-mcp-js`](../ai-mcp-js) and [`ai-fastmcp-js`](../ai-fastmcp-js).
 
-Node.js 20 or later is required.
+Node.js 20.6 or later is required.
 
 ## Available Tools
 

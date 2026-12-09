@@ -5,7 +5,7 @@ with Auth0 using the [FastMCP](https://github.com/punkpeye/fastmcp) TypeScript f
 
 For on-behalf-of token exchange and a downstream API, see the full samples [`ai-fastmcp-js`](../ai-fastmcp-js) and [`ai-mcp-js`](../ai-mcp-js).
 
-Node.js 20 or later is required.
+Node.js 20.6 or later is required.
 
 ## Available Tools
 

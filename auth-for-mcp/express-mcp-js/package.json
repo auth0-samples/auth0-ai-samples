@@ -4,7 +4,7 @@
   "description": "Express MCP server secured with Auth0 using @auth0/ai-mcp",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.6"
   },
   "scripts": {
     "start": "tsx --env-file=.env src/index.ts",

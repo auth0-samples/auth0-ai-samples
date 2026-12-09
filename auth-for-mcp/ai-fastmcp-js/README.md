@@ -48,7 +48,7 @@ A real MCP client signs in through your tenant, so the tenant has to accept that
 
 ## Run
 
-Node.js 20 or later is required.
+Node.js 20.6 or later is required.
 
 ```sh
 cd auth-for-mcp/ai-fastmcp-js
