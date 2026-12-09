@@ -208,6 +208,14 @@ describe("example store API", () => {
     expect((await get("/nothing", await mint(ORDERS, "read:orders"))).status).toBe(404);
   });
 
+  it("answers 400 for a malformed percent sequence in a path id, after authentication", async () => {
+    expect((await get("/orders/%E0%A4%A")).status).toBe(401);
+    const orders = await get("/orders/%E0%A4%A", await mint(ORDERS, "read:orders"));
+    expect(orders.status).toBe(400);
+    expect(await orders.json()).toEqual({ error: "invalid_request" });
+    expect((await get("/inventory/%E0%A4%A", await mint(INVENTORY, "read:inventory"))).status).toBe(400);
+  });
+
   it("needs the write scope to reserve stock, and rejects bad bodies", async () => {
     const post = (token: string, body: string) =>
       fetch(`http://127.0.0.1:${downstreamPort}/inventory/SKU-DOCK-03/reserve`, {

@@ -219,6 +219,18 @@ describe("example orders API", () => {
     expect((await get("/nothing", await mint(ORDERS, "read:orders"))).status).toBe(404);
   });
 
+  it("answers 400 for a malformed percent sequence in the order id, after authentication", async () => {
+    const cancel = (token?: string) =>
+      socketFetch(`http://127.0.0.1:${ordersPort}/orders/%E0%A4%A/cancel`, {
+        method: "POST",
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+      });
+    expect((await cancel()).status).toBe(401);
+    const res = await cancel(await mint(ORDERS, "write:orders"));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_request" });
+  });
+
   it("returns only the orders of the caller and answers 404 when the caller cancels an order of someone else", async () => {
     const post = (path: string, token: string) =>
       socketFetch(`http://127.0.0.1:${ordersPort}${path}`, { method: "POST", headers: { authorization: `Bearer ${token}` } });

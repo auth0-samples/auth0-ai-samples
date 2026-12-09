@@ -100,7 +100,12 @@ export function createOrdersListener(
     if (method === "POST" && parts.length === 3 && parts[0] === "orders" && parts[2] === "cancel") {
       const verified = await verify(req, res, WRITE_ORDERS);
       if (!verified) return;
-      const id = decodeURIComponent(parts[1] ?? "");
+      let id: string;
+      try {
+        id = decodeURIComponent(parts[1] ?? "");
+      } catch {
+        return send(res, 400, { error: "invalid_request" });
+      }
       const result = data.cancel(verified.subject, id);
       if (result === "not_found") return send(res, 404, { error: "not_found" });
       if (result === "shipped") return send(res, 409, { error: "already_shipped" });

@@ -147,18 +147,29 @@ export function createDownstreamListener(
     const url = new URL(req.url ?? "/", "http://localhost");
     const parts = url.pathname.split("/").filter(Boolean);
     const method = req.method ?? "GET";
-    const [service, id, action] = parts;
+    const [service, rawId, action] = parts;
+    // Path segments arrive percent-encoded. Decoding happens after authentication, once per route.
+    const decoded = (): string | undefined => {
+      try {
+        return decodeURIComponent(rawId ?? "");
+      } catch {
+        send(res, 400, { error: "invalid_request" });
+        return undefined;
+      }
+    };
 
     if (service === "orders" && method === "GET" && parts.length <= 2) {
       const v = await verify(req, res, config.ordersAudience, READ_ORDERS, "user");
       if (!v) return;
-      if (id === undefined) {
+      if (rawId === undefined) {
         send(res, 200, {
           orders: data.orders(v.subject),
           verified: proof(v),
         });
         return;
       }
+      const id = decoded();
+      if (id === undefined) return;
       const order = data.order(v.subject, id);
       if (!order) return send(res, 404, { error: "not_found" });
       send(res, 200, {
@@ -168,10 +179,12 @@ export function createDownstreamListener(
       return;
     }
 
-    if (service === "inventory" && id !== undefined) {
+    if (service === "inventory" && rawId !== undefined) {
       if (method === "GET" && parts.length === 2) {
         const v = await verify(req, res, config.inventoryAudience, READ_INVENTORY, "user");
         if (!v) return;
+        const id = decoded();
+        if (id === undefined) return;
         const stock = data.stock(id);
         if (stock === undefined) return send(res, 404, { error: "not_found" });
         send(res, 200, { sku: id, stock, verified: proof(v) });
@@ -180,6 +193,8 @@ export function createDownstreamListener(
       if (method === "POST" && action === "reserve" && parts.length === 3) {
         const v = await verify(req, res, config.inventoryAudience, WRITE_INVENTORY, "user");
         if (!v) return;
+        const id = decoded();
+        if (id === undefined) return;
         let body: unknown;
         try {
           body = await readJson(req);
@@ -220,7 +235,7 @@ export function createDownstreamListener(
 
     if (
       service === "analytics" &&
-      id === "monthly-revenue" &&
+      rawId === "monthly-revenue" &&
       parts.length === 2 &&
       method === "GET"
     ) {
