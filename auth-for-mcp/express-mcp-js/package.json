@@ -9,7 +9,7 @@
   "scripts": {
     "start": "tsx --env-file=.env src/index.ts",
     "type-check": "tsc --noEmit",
-    "test": "tsx scripts/smoke.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@auth0/ai-mcp": "1.0.0-beta.1",
@@ -22,7 +22,10 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^22.10.6",
+    "jose": "^6.0.0",
+    "msw": "^2.0.0",
     "tsx": "^4.20.3",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^3.0.9"
   }
 }

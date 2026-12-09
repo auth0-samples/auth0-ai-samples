@@ -102,4 +102,4 @@ npm run type-check
 npm test
 ```
 
-`npm test` starts the server with placeholder settings and checks the 401 challenge and the metadata document. It makes no call to Auth0.
+`npm test` runs the server against a mocked Auth0 tenant. It checks the 401 challenge, the metadata document, a token for another audience, the scope each tool needs, and that `get_datetime` needs no scope. It makes no call to Auth0.
