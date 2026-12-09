@@ -198,9 +198,15 @@ export function createDownstreamListener(
         ) {
           return send(res, 400, { error: "invalid_request" });
         }
-        if (!data.order(v.subject, orderId)) return send(res, 404, { error: "not_found" });
+        const order = data.order(v.subject, orderId);
+        if (!order) return send(res, 404, { error: "not_found" });
+        // The reservation has to describe the order: same sku and the quantity the shopper bought.
+        if (order.sku !== id || order.qty !== qty) {
+          return send(res, 409, { error: "order_mismatch" });
+        }
         const result = data.reserve(v.subject, id, qty, orderId);
         if (!result) return send(res, 404, { error: "not_found" });
+        if (result.insufficient) return send(res, 409, { error: "insufficient_stock" });
         send(res, 200, {
           sku: id,
           already_reserved: result.alreadyReserved,

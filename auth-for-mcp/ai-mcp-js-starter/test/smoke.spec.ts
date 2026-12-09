@@ -282,6 +282,46 @@ describe("example store API", () => {
       expect(second.stock_before).toBe(first.stock_after);
       expect(again.already_reserved).toBe(true);
     });
+
+    it("rejects a reservation that does not match the order", async () => {
+      const writer = await mint(INVENTORY, "read:inventory write:inventory", { sub: "user|erin" });
+      const post = (sku: string, qty: number, orderId: string) =>
+        fetch(`http://127.0.0.1:${downstreamPort}/inventory/${sku}/reserve`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${writer}`, "content-type": "application/json" },
+          body: JSON.stringify({ qty, order_id: orderId }),
+        });
+
+      // ORD-1001 is one SKU-HEAD-01. Another sku or quantity must not reserve against it.
+      expect((await post("SKU-DOCK-03", 1, "ORD-1001")).status).toBe(409);
+      expect((await post("SKU-HEAD-01", 1000, "ORD-1001")).status).toBe(409);
+      const stock = (await (await get("/inventory/SKU-DOCK-03", await mint(INVENTORY, "read:inventory"))).json()) as {
+        stock: number;
+      };
+      expect(stock.stock).toBe(7);
+      // The matching call still works, and a repeat for another sku is not reported as reserved.
+      expect((await post("SKU-HEAD-01", 1, "ORD-1001")).status).toBe(200);
+      expect((await post("SKU-DOCK-03", 1, "ORD-1001")).status).toBe(409);
+    });
+
+    it("answers 409 when the stock is lower than the order quantity", async () => {
+      const statuses: number[] = [];
+      for (const sub of ["user|f1", "user|f2", "user|f3", "user|f4"]) {
+        const writer = await mint(INVENTORY, "read:inventory write:inventory", { sub });
+        const res = await fetch(`http://127.0.0.1:${downstreamPort}/inventory/SKU-DOCK-03/reserve`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${writer}`, "content-type": "application/json" },
+          body: JSON.stringify({ qty: 2, order_id: "ORD-1003" }),
+        });
+        statuses.push(res.status);
+      }
+      // Stock is 7 and every ORD-1003 takes 2, so the fourth shopper finds 1 left.
+      expect(statuses).toEqual([200, 200, 200, 409]);
+      const stock = (await (await get("/inventory/SKU-DOCK-03", await mint(INVENTORY, "read:inventory"))).json()) as {
+        stock: number;
+      };
+      expect(stock.stock).toBe(1);
+    });
   });
 
   it("serves analytics only to a service token", async () => {

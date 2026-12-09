@@ -16,13 +16,18 @@ export interface StoreData {
   /** One order, only when `customer` owns it. */
   order: (customer: string, id: string) => OrderRecord | undefined;
   stock: (sku: string) => number | undefined;
-  /** Reserves stock once per order of a shopper. Returns undefined for an unknown sku. */
+  /**
+   * Reserves stock once per order of a shopper. Returns undefined for an unknown sku. When the stock
+   * is below `qty` nothing is reserved and `insufficient` is true.
+   */
   reserve: (
     customer: string,
     sku: string,
     qty: number,
     orderId: string,
-  ) => { alreadyReserved: boolean; before: number; after: number } | undefined;
+  ) =>
+    | { alreadyReserved: boolean; insufficient: boolean; before: number; after: number }
+    | undefined;
 }
 
 type Starter = Omit<OrderRecord, "customer">;
@@ -78,11 +83,14 @@ export function createStoreData(): StoreData {
       if (before === undefined) return undefined;
       const key = JSON.stringify([customer, orderId]);
       if (reserved.has(key)) {
-        return { alreadyReserved: true, before, after: before };
+        return { alreadyReserved: true, insufficient: false, before, after: before };
+      }
+      if (before < qty) {
+        return { alreadyReserved: false, insufficient: true, before, after: before };
       }
       reserved.add(key);
       stock.set(sku, before - qty);
-      return { alreadyReserved: false, before, after: before - qty };
+      return { alreadyReserved: false, insufficient: false, before, after: before - qty };
     },
   };
 }
