@@ -15,6 +15,16 @@ The server exposes the following tools:
 - `greet` - Personalized greeting demonstrating authenticated tool access (scope `tool:greet`)
 - `get_datetime` - Returns the current UTC date and time (no scope required)
 
+## Upgrading from the previous version
+
+This version replaces the hand-written Auth0 code with `@auth0/ai-fastmcp`. Changes that affect an existing setup:
+
+- The audience is now the public MCP URL, `http://localhost:3001/mcp` by default, instead of `http://localhost:3001/`. Tokens issued for the old audience are rejected. Use the new URL as the API identifier in your tenant and set `AUTH0_AUDIENCE` to the same value.
+- The protected resource metadata moved from `/.well-known/oauth-protected-resource` to `/.well-known/oauth-protected-resource/mcp`.
+- `MCP_SERVER_URL` is ignored. The audience is the only URL setting.
+- `whoami` returns `user.sub` and `user.clientId` and the granted scopes. It no longer returns `name` or `email`.
+- The server no longer serves `/.well-known/oauth-authorization-server`, and the metadata advertises the scopes `openid` and the tool scopes instead of `openid`, `profile`, `email` and the tool scopes.
+
 ## Install dependencies
 
 Install the dependencies using npm:

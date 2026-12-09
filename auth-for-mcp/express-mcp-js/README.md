@@ -16,6 +16,15 @@ The server exposes the following tools:
 - `greet` - Personalized greeting demonstrating authenticated tool access (scope `tool:greet`)
 - `get_datetime` - Returns the current UTC date and time (no scope required)
 
+## Upgrading from the previous version
+
+This version replaces the hand-written Auth0 code with `@auth0/ai-mcp`. Changes that affect an existing setup:
+
+- The audience is now the public MCP URL, `http://localhost:3001/mcp` by default, instead of `http://localhost:3001/`. Tokens issued for the old audience are rejected. Use the new URL as the API identifier in your tenant and set `AUTH0_AUDIENCE` to the same value.
+- The protected resource metadata moved from `/.well-known/oauth-protected-resource` to `/.well-known/oauth-protected-resource/mcp`.
+- `MCP_SERVER_URL` is ignored. The audience is the only URL setting.
+- `whoami` returns `user.sub` and `user.clientId` and the granted scopes. It no longer returns `name` or `email`.
+
 ## Install dependencies
 
 Install the dependencies using npm:
@@ -26,7 +35,7 @@ npm install
 
 ## Auth0 Tenant Setup
 
-For detailed instructions on setting up your Auth0 tenant for MCP server integration, please refer to the [Auth0 Tenant Setup guide](https://github.com/auth0-samples/auth0-ai-samples/tree/main/auth-for-mcp/fastmcp-mcp-js/README.md#auth0-tenant-setup) in the FastMCP example. Use `http://localhost:3001/mcp` instead of `http://localhost:3001/` as the API identifier in every step, because this server's public URL ends in `/mcp`.
+The tenant setup is the same as in the [FastMCP example](https://github.com/auth0-samples/auth0-ai-samples/tree/main/auth-for-mcp/fastmcp-mcp-js/README.md#auth0-tenant-setup). That guide now uses `http://localhost:3001/mcp` as the API identifier, which is also the identifier this server needs, because its public URL ends in `/mcp`. If you set up the API for the previous version with the identifier `http://localhost:3001/`, create a new API with the `/mcp` identifier and move the scopes and role permissions to it.
 
 ## Configuration
 
