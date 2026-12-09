@@ -18,7 +18,7 @@ grep -rn "Quickstart:" src
 
 ## Run
 
-Node.js 20 or later is required.
+Node.js 20.6 or later is required.
 
 ```sh
 git clone https://github.com/auth0-samples/auth0-ai-samples.git
@@ -28,10 +28,10 @@ cp .env.example .env
 npm run start          # MCP server on port 3002
 ```
 
-Expected output: `MCP server listening on port 3002 at /mcp`. Any request is answered, with no token:
+Expected output: `MCP server listening on 127.0.0.1:3002 at /mcp`. The server listens on the loopback interface only, because it answers every request without a token and `cancel_order` changes orders. Try it:
 
 ```sh
-curl -s -X POST http://localhost:3002/mcp \
+curl -s -X POST http://127.0.0.1:3002/mcp \
   -H "content-type: application/json" \
   -H "accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
