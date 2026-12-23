@@ -4,6 +4,7 @@ import { createMcpApp } from "./mcp-app.js";
 
 const config = loadMcpServerConfig();
 const app = createMcpApp(config);
-createServer((req, res) => void app(req, res)).listen(config.port, () => {
-  console.log(`MCP server listening on port ${config.port}`);
+// A local demo: listen on the loopback interface only.
+createServer((req, res) => void app(req, res)).listen(config.port, "127.0.0.1", () => {
+  console.log(`MCP server listening on 127.0.0.1:${config.port}`);
 });

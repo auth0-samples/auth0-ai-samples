@@ -243,7 +243,7 @@ describe("example MCP server", () => {
   it("reuses the Orders token when fulfilling right after a status report", async () => {
     await run("order_status_report", ALL_TOOLS, "user|reuse");
     tenant.state.exchangeCount = 0;
-    await run("fulfill_order", ALL_TOOLS, "user|reuse", { order_id: "ORD-1001" });
+    await run("fulfill_order", ALL_TOOLS, "user|reuse", { order_id: "ORD-1002" });
     // Only the Inventory write token is new.
     expect(tenant.state.exchangeCount).toBe(1);
     expect(tenant.state.lastExchangeRequest?.params["audience"]).toBe(INVENTORY);
@@ -277,12 +277,13 @@ describe("example MCP server", () => {
   });
 
   it("fulfills an order once and changes stock", async () => {
+    // An earlier test already took one keyboard (12 -> 11) for another shopper, and stock is shared.
     const first = await run("fulfill_order", ALL_TOOLS, "user|fulfill", {
       order_id: "ORD-1002",
     });
     expect(first.isError).toBeFalsy();
     expect(first.text).toContain(
-      "Order ORD-1002 fulfilled: reserved 1 x Mechanical Keyboard (stock 12 -> 11)",
+      "Order ORD-1002 fulfilled: reserved 1 x Mechanical Keyboard (stock 11 -> 10)",
     );
     expect(first.text).toContain(`Inventory (aud ${INVENTORY}, scope write:inventory`);
 
@@ -290,11 +291,11 @@ describe("example MCP server", () => {
       order_id: "ORD-1002",
     });
     expect(again.text).toContain(
-      "Order ORD-1002 was already fulfilled (stock stays 11)",
+      "Order ORD-1002 was already fulfilled (stock stays 10)",
     );
 
     const report = await run("order_status_report", ALL_TOOLS, "user|fulfill");
-    expect(report.text).toContain("ORD-1002 Mechanical Keyboard x1, processing, stock left 11");
+    expect(report.text).toContain("ORD-1002 Mechanical Keyboard x1, processing, stock left 10");
   });
 
   it("fetches sales numbers with the server's own token", async () => {
@@ -328,7 +329,7 @@ describe("example MCP server", () => {
   describe("a caller who holds only the scopes of the other tools", () => {
     const tools = [
       ["order_status_report", {}, "tool:order_status_report"],
-      ["fulfill_order", { order_id: "ORD-1001" }, "tool:fulfill_order"],
+      ["fulfill_order", { order_id: "ORD-1002" }, "tool:fulfill_order"],
       ["sales_analytics_report", {}, "tool:sales_analytics_report"],
     ] as const;
 
@@ -347,7 +348,7 @@ describe("example MCP server", () => {
   describe("a store API that fails with a body", () => {
     it.each([
       ["order_status_report", {}],
-      ["fulfill_order", { order_id: "ORD-1001" }],
+      ["fulfill_order", { order_id: "ORD-1002" }],
       ["sales_analytics_report", {}],
     ] as const)("%s returns a fixed message and none of the upstream text", async (name, args) => {
       const response = await callTool(name, await callerToken(ALL_TOOLS, `user|upstream-${name}`), args, failingMcpPort);
@@ -515,7 +516,7 @@ describe("example store API", () => {
     it("keeps reservations apart: the same order id of two shoppers reserves twice", async () => {
       const stockAfter = async (sub: string) => {
         const writer = await mint(INVENTORY, "read:inventory write:inventory", { sub });
-        const body = (await (await reserve(writer, "SKU-HEAD-01", "ORD-1001")).json()) as {
+        const body = (await (await reserve(writer, "SKU-KEYB-02", "ORD-1002")).json()) as {
           already_reserved: boolean;
           stock_before: number;
           stock_after: number;
@@ -542,16 +543,28 @@ describe("example store API", () => {
           body: JSON.stringify({ qty, order_id: orderId }),
         });
 
-      // ORD-1001 is one SKU-HEAD-01. Another sku or quantity must not reserve against it.
-      expect((await post("SKU-DOCK-03", 1, "ORD-1001")).status).toBe(409);
-      expect((await post("SKU-HEAD-01", 1000, "ORD-1001")).status).toBe(409);
+      // ORD-1002 is one SKU-KEYB-02. Another sku or quantity must not reserve against it.
+      expect((await post("SKU-DOCK-03", 1, "ORD-1002")).status).toBe(409);
+      expect((await post("SKU-KEYB-02", 1000, "ORD-1002")).status).toBe(409);
       const stock = (await (await get("/inventory/SKU-DOCK-03", await mint(INVENTORY, "read:inventory"))).json()) as {
         stock: number;
       };
       expect(stock.stock).toBe(7);
       // The matching call still works, and a repeat for another sku is not reported as reserved.
-      expect((await post("SKU-HEAD-01", 1, "ORD-1001")).status).toBe(200);
-      expect((await post("SKU-DOCK-03", 1, "ORD-1001")).status).toBe(409);
+      expect((await post("SKU-KEYB-02", 1, "ORD-1002")).status).toBe(200);
+      expect((await post("SKU-DOCK-03", 1, "ORD-1002")).status).toBe(409);
+    });
+
+    it("does not reserve stock for an order that is not being processed", async () => {
+      const writer = await mint(INVENTORY, "read:inventory write:inventory", { sub: "user|gina" });
+      // ORD-1001 is seeded as shipped.
+      const res = await reserve(writer, "SKU-HEAD-01", "ORD-1001");
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as { error: string }).error).toBe("order_not_processing");
+      const stock = (await (await get("/inventory/SKU-HEAD-01", await mint(INVENTORY, "read:inventory"))).json()) as {
+        stock: number;
+      };
+      expect(stock.stock).toBe(24);
     });
 
     it("answers 409 when the stock is lower than the order quantity", async () => {

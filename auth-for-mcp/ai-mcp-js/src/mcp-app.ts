@@ -108,8 +108,9 @@ function describeCause(error: unknown): string {
 }
 
 /**
- * Turns thrown errors into fixed messages. The error name and its causes go to the server log,
- * never to the tool result, and the message of the error itself is not logged.
+ * Turns thrown errors into fixed messages. The error name and the messages of its causes go to the
+ * server log, never to the tool result. The message of the error itself is not logged. Do not put
+ * secrets in the message of an error or of its cause, because the cause messages reach the log.
  */
 async function guarded(
   tool: string,
@@ -238,6 +239,9 @@ function buildServer(config: McpServerConfig): McpServer {
         }
         expectOk(lookup);
         const order = lookup.body["order"] as OrderBody;
+        if (order.status !== "processing") {
+          throw new ToolFailure(`Order ${order.id} is ${order.status} and cannot be fulfilled.`);
+        }
         const reserve = await callApi(
           config,
           inventory.accessToken,

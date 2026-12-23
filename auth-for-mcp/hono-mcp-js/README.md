@@ -22,6 +22,8 @@ npm install
 
 For detailed instructions on setting up your Auth0 tenant for MCP server integration, please refer to the [Auth0 Tenant Setup guide](https://github.com/auth0-samples/auth0-ai-samples/tree/main/auth-for-mcp/fastmcp-mcp-js/README.md#auth0-tenant-setup).
 
+This sample uses the API identifier `http://localhost:3001/`. The tenant setup guide above uses `http://localhost:3001/mcp` for the `fastmcp-mcp-js` sample, so create the API for this sample with `http://localhost:3001/`, the value of `AUTH0_AUDIENCE` below.
+
 ## Configuration
 
 Update `wrangler.toml` to configure the domain and audience:

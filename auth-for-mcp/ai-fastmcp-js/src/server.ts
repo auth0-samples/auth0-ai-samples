@@ -7,6 +7,7 @@ const auth = createAuth(config);
 const server = createApp(config, { auth });
 await server.start({
   transportType: "httpStream",
-  httpStream: { endpoint: auth.endpoint, port: config.port, stateless: true },
+  // A local demo: listen on the loopback interface only.
+  httpStream: { endpoint: auth.endpoint, host: "127.0.0.1", port: config.port, stateless: true },
 });
-console.log(`MCP server listening on port ${config.port} at ${auth.endpoint}`);
+console.log(`MCP server listening on 127.0.0.1:${config.port} at ${auth.endpoint}`);

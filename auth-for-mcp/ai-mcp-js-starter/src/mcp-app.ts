@@ -60,8 +60,9 @@ function buildServer(config: McpServerConfig): McpServer {
   server.registerTool(
     "order_status_report",
     {
+      // Quickstart: change the description to "Shows the signed-in shopper's recent orders with current stock levels."
       description:
-        "Shows the signed-in shopper's recent orders with current stock levels.",
+        "Shows the demo shopper's recent orders with current stock levels.",
       inputSchema: z.object({ order_id: z.string().min(1).optional() }),
       annotations: { readOnlyHint: true },
     },
@@ -119,7 +120,8 @@ function buildServer(config: McpServerConfig): McpServer {
   server.registerTool(
     "sales_analytics_report",
     {
-      description: "Shows last month's revenue, fetched with the server's own credentials.",
+      // Quickstart: change the description to "Shows last month's revenue, fetched with the server's own credentials."
+      description: "Shows last month's revenue (sample figures).",
       annotations: { readOnlyHint: true },
     },
     // Quickstart: wrap this handler with withRequiredScopes(SCOPE_ANALYTICS, ...) here.

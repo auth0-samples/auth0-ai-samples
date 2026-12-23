@@ -1,9 +1,10 @@
 /**
  * Reads the settings of the example from environment variables. Nothing is hard-coded.
  *
- * The Auth0 settings of the MCP server (`AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, `AUTH0_CLIENT_ID` and
- * `AUTH0_CLIENT_SECRET`) are not read here: `createFastMcpAuth` reads them from the environment
- * itself, see `auth.ts`.
+ * The starter reads the Auth0 settings of the MCP server (`AUTH0_DOMAIN`, `AUTH0_AUDIENCE`,
+ * `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET`) only for the port, taken from `AUTH0_AUDIENCE`. After
+ * the quickstart, `createFastMcpAuth` reads them from the environment itself, in the `auth.ts` that
+ * the quickstart adds.
  */
 
 function required(env: NodeJS.ProcessEnv, name: string): string {

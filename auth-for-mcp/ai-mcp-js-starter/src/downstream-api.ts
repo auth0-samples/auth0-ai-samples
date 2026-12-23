@@ -113,6 +113,8 @@ export function createDownstreamListener(
       return undefined;
     }
     const subject = payload.sub ?? "";
+    // The actor (the `act.sub` claim) is only reported back in the answer. It is not checked: any user token
+    // with the right audience and scope is accepted, so this API does not verify who exchanged the token.
     const actor = actorOf(payload);
     // A user token has a person as subject; a service token belongs to a client.
     const isServiceToken = subject.endsWith("@clients") && actor === null;
@@ -218,6 +220,10 @@ export function createDownstreamListener(
         // The reservation has to describe the order: same sku and the quantity the shopper bought.
         if (order.sku !== id || order.qty !== qty) {
           return send(res, 409, { error: "order_mismatch" });
+        }
+        // Only an order that is still being processed can take stock.
+        if (order.status !== "processing") {
+          return send(res, 409, { error: "order_not_processing" });
         }
         const result = data.reserve(v.subject, id, qty, orderId);
         if (!result) return send(res, 404, { error: "not_found" });

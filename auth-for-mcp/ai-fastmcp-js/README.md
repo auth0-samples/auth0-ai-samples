@@ -42,6 +42,8 @@ auth0 api post "clients/cimd/register" --data '{"external_client_id":"https://cl
 auth0 api post client-grants --data '{"client_id":"YOUR_TPC_CLIENT_ID","audience":"http://localhost:3002/mcp","scope":["tool:cancel_order"],"subject_type":"user"}'
 ```
 
+The grant above gives every user the `tool:cancel_order` scope, so in this sample any signed-in shopper can call `cancel_order` (for their own orders). A real deployment enables RBAC on the Orders MCP API and assigns the scopes that change data to a role.
+
 Making the connection domain-level (step 5) lets every client on the tenant use it, so run it on a development tenant. The Resource Parameter Compatibility Profile (step 6) is a tenant setting, so test your other applications after you change it. The exchange client's id and secret go in `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET`.
 
 A real MCP client signs in through your tenant, so the tenant has to accept that client. [MCP clients and tenant settings](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/McpClients.md) explains what that takes for Claude Code. This sample was not tried with a specific MCP client. Any client that follows the protected resource metadata of the server and supports OAuth should be able to sign in.
