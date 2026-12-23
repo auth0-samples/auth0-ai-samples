@@ -1,0 +1,72 @@
+name: auth-for-mcp checks
+
+on:
+  pull_request:
+    paths:
+      - 'auth-for-mcp/**'
+      - '.github/workflows/auth-for-mcp-checks.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-for-mcp-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  find-samples:
+    runs-on: ubuntu-latest
+    outputs:
+      samples: ${{ steps.find.outputs.samples }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A sample is checked when it has both a type-check and a test script and a file under
+      # its directory changed. A change to this workflow checks every such sample.
+      - id: find
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          all=false
+          if echo "$changed" | grep -qx '.github/workflows/auth-for-mcp-checks.yml'; then all=true; fi
+          samples=()
+          for dir in auth-for-mcp/*/; do
+            dir=${dir%/}
+            [ -f "$dir/package.json" ] || continue
+            node -e 'const s=require(process.argv[1]).scripts||{}; process.exit(s["type-check"]&&s.test?0:1)' "./$dir/package.json" || continue
+            if [ "$all" = true ] || echo "$changed" | grep -q "^$dir/"; then samples+=("$dir"); fi
+          done
+          json=$(printf '%s\n' "${samples[@]}" | jq -R . | jq -sc 'map(select(length>0))')
+          echo "samples=$json" >> "$GITHUB_OUTPUT"
+          echo "Samples to check: $json"
+
+  check:
+    needs: find-samples
+    if: needs.find-samples.outputs.samples != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJson(needs.find-samples.outputs.samples) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.sample }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Test
+        run: npm test
